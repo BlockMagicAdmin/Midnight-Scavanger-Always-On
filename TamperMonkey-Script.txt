@@ -1,0 +1,66 @@
+
+
+
+// ==UserScript==
+// @name         AUTO-RESTART SESSION (FINAL)
+// @namespace    http://tampermonkey.net/
+// @version      8.0
+// @description  Auto-click "Start session" – bulletproof
+// @author       You
+// @match       https://sm.midnight.gd/wizard/mine
+// @grant        none
+// @run-at       document-idle
+// ==/UserScript==
+(() => {
+'use strict';
+const START_TEXT = 'Start session';
+const STOP_TEXT = 'Stop session';
+const log = (msg) => console.log('%c[RESTART]', 'color: #00ff00; font-weight: bold;', msg);
+
+let lastState = null;
+
+const findButtonByText = (text) => {
+    const buttons = document.querySelectorAll('button');
+    for (const btn of buttons) {
+        if (btn.textContent.trim() === text && btn.offsetParent && !btn.disabled) {
+            return btn;
+        }
+    }
+    return null;
+};
+
+const clickStartButton = () => {
+    const btn = findButtonByText(START_TEXT);
+    if (!btn) return false;
+
+    log('SESSION STOPPED → CLICKING "Start session"');
+    btn.scrollIntoView();
+    btn.click();
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true });
+    btn.dispatchEvent(ev);
+    const reactKey = Object.keys(btn).find(k => k.startsWith('__react'));
+    if (reactKey && btn[reactKey]?.onClick) btn[reactKey].onClick({});
+    log('CLICKED – SESSION RESTARTED');
+    return true;
+};
+
+const check = () => {
+    const startBtn = findButtonByText(START_TEXT);
+    const stopBtn = findButtonByText(STOP_TEXT);
+
+    if (startBtn && lastState !== false) {
+        clickStartButton();
+        lastState = false;
+    }
+    else if (stopBtn && lastState !== true) {
+        log('SESSION RUNNING');
+        lastState = true;
+    }
+};
+
+setInterval(check, 15000);
+new MutationObserver(check).observe(document.body, { childList: true, subtree: true, characterData: true });
+setTimeout(check, 15000);
+
+log('AUTO-RESTART ACTIVE – YOUR JOB IS SAFE');
+})();
